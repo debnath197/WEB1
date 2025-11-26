@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Smart Info App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- jsPDF for PDF Download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- QR Code library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    /* === GLOBAL BACKGROUND (tree + river + green) === */
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 16px;
+      background:
+        linear-gradient(rgba(0, 80, 0, 0.65), rgba(0, 80, 0, 0.7)),
+        url("https://images.unsplash.com/photo-1502082553048-f009c37129b9");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: #f9f9f9;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 960px;
+    }
+
+    /* === HEADER + NAV === */
+    header {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 26px;
+      text-shadow: 2px 2px 5px rgba(0,0,0,0.7);
+    }
+    header p {
+      margin-top: 6px;
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 12px 0 16px;
+    }
+    .nav-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: bold;
+      background: rgba(255,255,255,0.15);
+      color: #f9f9f9;
+      backdrop-filter: blur(4px);
+    }
+    .nav-btn.active {
+      background: #ffc107;
+      color: #222;
+    }
+
+    /* === CARDS === */
+    .card {
+      background: rgba(0, 0, 0, 0.75);
+      padding: 16px;
+      border-radius: 14px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      font-size: 20px;
+      text-align: center;
+    }
+
+    /* === LOGIN / WELCOME === */
+    #loginSection {
+      text-align: center;
+    }
+    #loginSection input {
+      padding: 8px;
+      border-radius: 6px;
+      border: none;
+      font-size: 14px;
+      width: 70%;
+      max-width: 260px;
+      margin-bottom: 8px;
+    }
+    #loginSection button {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      background: #28a745;
+      color: #fff;
+      font-weight: bold;
+    }
+
+    /* === FORM === */
+    .form-group {
+      margin-bottom: 10px;
+    }
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    input[type="text"],
+    textarea,
+    input[type="file"] {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: none;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+    .buttons {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-start;
+    }
+    button.primary {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+      background: #28a745;
+      color: #fff;
+    }
+    button.danger {
+      background: #ff4444;
+      color: #fff;
+    }
+    button.warn {
+      background: #ffc107;
+      color: #000;
+    }
+
+    /* === PREVIEW CARD === */
+    #previewCard { display: none; }
+    .field-line {
+      margin-bottom: 6px;
+      font-size: 15px;
+    }
+    .photo-preview {
+      margin-top: 10px;
+      text-align: center;
+    }
+    .photo-preview img {
+      max-width: 180px;
+      max-height: 180px;
+      border-radius: 8px;
+      border: 2px solid #fff;
+      object-fit: cover;
+    }
+
+    /* === GPS SECTION === */
+    #gpsStatus {
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    .gps-line {
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    /* === QR SECTION === */
+    #qrcode {
+      margin-top: 10px;
+      display: flex;
+      justify-content: center;
+    }
+    #qrInfo {
+      font-size: 13px;
+      margin-top: 6px;
+      text-align: center;
+      opacity: 0.85;
+    }
+
+    /* === GALLERY SECTION === */
+    #galleryPreview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    #galleryPreview img {
+      width: 90px;
+      height: 90px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 2px solid #fff;
+    }
+
+    /* === SECTION VISIBILITY === */
+    .section {
+      display: none;
+    }
+    .section.active {
+      display: block;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 10px; }
+      header h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <header>
+      <h1>My Smart Info App</h1>
+      <p>Personal Info • GPS • QR Code • Gallery • PDF</p>
+    </header>
+
+    <!-- NAV BUTTONS -->
+    <div class="nav-bar">
+      <button class="nav-btn active" data-target="loginSection">Login</button>
+      <button class="nav-btn" data-target="infoSection">Personal Info</button>
+      <button class="nav-btn" data-target="gpsSection">GPS</button>
+      <button class="nav-btn" data-target="qrSection">QR Code</button>
+      <button class="nav-btn" data-target="gallerySection">Gallery</button>
+    </div>
+
+    <!-- LOGIN / WELCOME (ডেমো, রিয়াল সিকিউরিটি না) -->
+    <div class="card section active" id="loginSection">
+      <h2>Welcome</h2>
+      <p style="font-size:14px;margin-bottom:10px;">
+        এখানে শুধু একটা সহজ “Welcome লগইন” রাখা আছে আপনার নাম দিয়ে।<br>
+        এটা আসল সিকিউরিটি নয়, শুধু নিজের তথ্য সাজিয়ে রাখার জন্য।
+      </p>
+      <input type="text" id="loginName" placeholder="আপনার নাম লিখুন..." />
+      <br />
+      <button id="loginBtn">Enter App</button>
+      <p id="loginMessage" style="margin-top:8px;font-size:14px;"></p>
+    </div>
+
+    <!-- PERSONAL INFO FORM -->
+    <div class="card section" id="infoSection">
+      <h2>Personal Information</h2>
+      <form id="infoForm">
+        <div class="form-group">
+          <label for="myName">Your Name</label>
+          <input type="text" id="myName" required />
+        </div>
+        <div class="form-group">
+          <label for="fatherName">Father's Name</label>
+          <input type="text" id="fatherName" required />
+        </div>
+        <div class="form-group">
+          <label for="address">Address</label>
+          <textarea id="address" required></textarea>
+        </div>
+        <div class="form-group">
+          <label for="photo">Upload Photo</label>
+          <input type="file" id="photo" accept="image/*" />
+        </div>
+        <div class="buttons">
+          <button class="primary" id="submitBtn" type="submit">Submit</button>
+          <button class="primary danger" id="resetBtn" type="button">Reset</button>
+          <button class="primary warn" id="pdfBtn" type="button">Download PDF</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- PREVIEW -->
+    <div class="card" id="previewCard">
+      <h2>Preview</h2>
+      <div class="field-line" id="resultMyName"></div>
+      <div class="field-line" id="resultFatherName"></div>
+      <div class="field-line" id="resultAddress"></div>
+
+      <div class="photo-preview" id="photoPreviewContainer" style="display:none;">
+        <p>Photo:</p>
+        <img id="photoPreview" alt="Uploaded photo preview" />
+      </div>
+    </div>
+
+    <!-- GPS SECTION -->
+    <div class="card section" id="gpsSection">
+      <h2>GPS Location</h2>
+      <div id="gpsStatus">Press the button to get your current location.</div>
+      <button class="primary" id="gpsBtn" type="button">Get Current Location</button>
+      <div style="margin-top:10px;">
+        <div class="gps-line" id="gpsLat"></div>
+        <div class="gps-line" id="gpsLon"></div>
+        <div class="gps-line" id="gpsAcc"></div>
+        <div class="gps-line" id="gpsAddr"></div>
+      </div>
+    </div>
+
+    <!-- QR SECTION -->
+    <div class="card section" id="qrSection">
+      <h2>QR Code</h2>
+      <p style="font-size:14px;margin-bottom:8px;">
+        এখানে আপনার Personal Info থেকে QR Code বানানো হবে। আগে উপরের ফর্মটি Submit করুন।
+      </p>
+      <button class="primary" id="qrBtn" type="button">Generate QR from Info</button>
+      <div id="qrcode"></div>
+      <div id="qrInfo"></div>
+    </div>
+
+    <!-- GALLERY SECTION -->
+    <div class="card section" id="gallerySection">
+      <h2>Photo Gallery</h2>
+      <div class="form-group">
+        <label for="galleryInput">Select Multiple Photos</label>
+        <input type="file" id="galleryInput" accept="image/*" multiple />
+      </div>
+      <div id="galleryPreview"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ==== NAVIGATION ==== */
+    const navButtons = document.querySelectorAll(".nav-btn");
+    const sections = document.querySelectorAll(".section");
+
+    function showSection(id) {
+      sections.forEach(sec => {
+        sec.classList.toggle("active", sec.id === id);
+      });
+      navButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.target === id);
+      });
+    }
+
+    navButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        showSection(btn.dataset.target);
+      });
+    });
+
+    /* ==== SIMPLE LOGIN (DEMO ONLY) ==== */
+    const loginBtn = document.getElementById("loginBtn");
+    const loginName = document.getElementById("loginName");
+    const loginMessage = document.getElementById("loginMessage");
+
+    loginBtn.addEventListener("click", () => {
+      const name = loginName.value.trim();
+      if (!name) {
+        loginMessage.textContent = "আগে আপনার নাম লিখুন।";
+        return;
+      }
+      loginMessage.textContent = "স্বাগতম, " + name + "!";
+      // অটো Personal Info সেকশনে নিয়ে যাই
+      showSection("infoSection");
+    });
+
+    /* ==== PERSONAL INFO + PREVIEW + PDF ==== */
+    const form = document.getElementById("infoForm");
+    const resetBtn = document.getElementById("resetBtn");
+    const pdfBtn = document.getElementById("pdfBtn");
+
+    const resultBox = document.getElementById("previewCard");
+    const resultMyName = document.getElementById("resultMyName");
+    const resultFatherName = document.getElementById("resultFatherName");
+    const resultAddress = document.getElementById("resultAddress");
+
+    const photoInput = document.getElementById("photo");
+    const photoPreview = document.getElementById("photoPreview");
+    const photoPreviewContainer = document.getElementById("photoPreviewContainer");
+
+    let photoDataUrl = null;
+
+    photoInput.addEventListener("change", function () {
+      const file = this.files[0];
+      if (!file) {
+        photoDataUrl = null;
+        photoPreviewContainer.style.display = "none";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        photoDataUrl = e.target.result;
+        photoPreview.src = photoDataUrl;
+        photoPreviewContainer.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const myName = document.getElementById("myName").value.trim();
+      const fatherName = document.getElementById("fatherName").value.trim();
+      const address = document.getElementById("address").value.trim();
+
+      if (!myName || !fatherName || !address) {
+        alert("Please fill all required fields.");
+        return;
+      }
+
+      resultMyName.textContent = "Name: " + myName;
+      resultFatherName.textContent = "Father's Name: " + fatherName;
+      resultAddress.textContent = "Address: " + address;
+
+      resultBox.style.display = "block";
+    });
+
+    resetBtn.addEventListener("click", () => {
+      form.reset();
+      resultBox.style.display = "none";
+      photoPreviewContainer.style.display = "none";
+      photoPreview.src = "";
+      photoDataUrl = null;
+    });
+
+    pdfBtn.addEventListener("click", () => {
+      const myName = document.getElementById("myName").value.trim();
+      const fatherName = document.getElementById("fatherName").value.trim();
+      const address = document.getElementById("address").value.trim();
+
+      if (!myName || !fatherName || !address) {
+        alert("Please fill the form first, then download PDF.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      let y = 20;
+      doc.setFontSize(18);
+      doc.text("Personal Info Card", 105, y, { align: "center" });
+
+      y += 15;
+      doc.setFontSize(12);
+      doc.text("Name: " + myName, 20, y);
+      y += 8;
+      doc.text("Father's Name: " + fatherName, 20, y);
+      y += 8;
+
+      const splitAddress = doc.splitTextToSize("Address: " + address, 170);
+      doc.text(splitAddress, 20, y);
+      y += splitAddress.length * 8;
+
+      if (photoDataUrl) {
+        try {
+          doc.addImage(photoDataUrl, "JPEG", 130, 40, 60, 60);
+        } catch (e) {
+          console.log("Image add error:", e);
+        }
+      }
+
+      doc.save("personal_info_card.pdf");
+    });
+
+    /* ==== GPS SECTION ==== */
+    const gpsBtn = document.getElementById("gpsBtn");
+    const gpsStatus = document.getElementById("gpsStatus");
+    const gpsLat = document.getElementById("gpsLat");
+    const gpsLon = document.getElementById("gpsLon");
+    const gpsAcc = document.getElementById("gpsAcc");
+    const gpsAddr = document.getElementById("gpsAddr");
+
+    async function reverseGeocode(lat, lon) {
+      const url =
+        "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
+        encodeURIComponent(lat) +
+        "&lon=" +
+        encodeURIComponent(lon);
+
+      try {
+        const res = await fetch(url, { headers: { Accept: "application/json" } });
+        const data = await res.json();
+        return data.display_name || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    gpsBtn.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        gpsStatus.textContent = "Geolocation is not supported on this device.";
+        return;
+      }
+      gpsStatus.textContent = "Getting location...";
+      gpsLat.textContent = "";
+      gpsLon.textContent = "";
+      gpsAcc.textContent = "";
+      gpsAddr.textContent = "";
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          gpsStatus.textContent = "Location received.";
+          gpsLat.textContent = "Lat: " + latitude.toFixed(6);
+          gpsLon.textContent = "Lon: " + longitude.toFixed(6);
+          gpsAcc.textContent = "Accuracy: " + accuracy.toFixed(1) + " m";
+
+          const addr = await reverseGeocode(latitude, longitude);
+          gpsAddr.textContent = addr ? "Address: " + addr : "Address: N/A";
+        },
+        (err) => {
+          gpsStatus.textContent = "Error: " + err.message;
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    });
+
+    /* ==== QR SECTION ==== */
+    const qrBtn = document.getElementById("qrBtn");
+    const qrDiv = document.getElementById("qrcode");
+    const qrInfo = document.getElementById("qrInfo");
+    let qrInstance = null;
+
+    qrBtn.addEventListener("click", () => {
+      const myName = document.getElementById("myName").value.trim();
+      const fatherName = document.getElementById("fatherName").value.trim();
+      const address = document.getElementById("address").value.trim();
+
+      if (!myName || !fatherName || !address) {
+        alert("Please fill the Personal Info form first.");
+        return;
+      }
+
+      const text =
+        "Name: " + myName + "\n" +
+        "Father: " + fatherName + "\n" +
+        "Address: " + address;
+
+      qrDiv.innerHTML = "";
+      qrInstance = new QRCode(qrDiv, {
+        text: text,
+        width: 160,
+        height: 160,
+      });
+
+      qrInfo.textContent = "এই QR Code স্ক্যান করলে উপরের Personal Info দেখা যাবে।";
+    });
+
+    /* ==== GALLERY SECTION ==== */
+    const galleryInput = document.getElementById("galleryInput");
+    const galleryPreview = document.getElementById("galleryPreview");
+
+    galleryInput.addEventListener("change", () => {
+      galleryPreview.innerHTML = "";
+      const files = Array.from(galleryInput.files || []);
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = document.createElement("img");
+          img.src = e.target.result;
+          galleryPreview.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+  </script>
+</body>
+</html>
